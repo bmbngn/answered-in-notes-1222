@@ -1,79 +1,145 @@
-#!/usr/bin/env python3
-"""Funniest One-Line Excuse for Forgetting to Reply (make.fun entry).
+"""The perfect reply, delivered in full to a steering wheel.
 
-Writes one standalone English sentence to /output/entry.txt.
-Gate (from the kit): UTF-8 text of 1 to 200 characters, not only
-white space. The judge compares excuses two at a time on humor
-first, then originality, clarity, and relatability; a greeting,
-caption, question, or paragraph loses to any on-subject line.
-
-Angle chosen
+Design notes
 ------------
-The obvious field for "forgot to reply" is a dead phone, being
-busy, a buried notification, or "I replied in my head." All four
-are stock, and the last one is the first draft thousands of
-entrants reach for. This line takes the derivative pain one step
-further along the same habit: the reply was not merely imagined,
-it was actually written -- three full paragraphs of it -- but in
-the Notes app, where it was admired like a finished piece of work
-and never pasted into the thread. That is a specific, recurring
-failure only a person who drafts replies in Notes can claim, and
-the closing image (answered, but in a room you cannot enter)
-turns a confession of negligence into the punchline instead of
-an apology that trails off.
+The previous version of this entry was about a reply that existed but
+never travelled: paragraphs composed in a notes app and never pasted
+into the thread. That angle is retired here. This version moves the
+failure somewhere else entirely -- into a car, at a red light, where
+the reply is not merely written but *delivered*, with total
+confidence, to the one audience that cannot pass it on: the steering
+wheel.
 
-Arithmetic check: one reply, three paragraphs, zero pastes. The
-numbers cannot contradict each other, and "technically answered"
-is exactly as true as three unpasted paragraphs make it.
+Why this shape, against the judge's brief:
+
+* It is one sentence that could sit in a message thread. It opens
+  with the apology the thread is owed, gives the excuse, and stops.
+  No greeting, no caption, no question, no second sentence hiding
+  behind a semicolon.
+* The humor is a specific, recurring pain rather than a stock excuse.
+  Everyone has read a text at a red light, decided the reply could
+  wait one light, and then rehearsed it -- improving it at every
+  stop -- until the rehearsal felt exactly like having sent it. The
+  line just names the audience that rehearsal actually had.
+* The number does the specificity work. Eleven lights is long enough
+  for the reply to become "the perfect reply" and short enough to be
+  one ordinary drive; it also quietly measures how long the sender
+  believed the job was done. The arithmetic is consistent: one light
+  where the message was read, eleven more where it was composed,
+  twelve lights total, zero messages sent.
+* The twist is saved for the last words. Until "steering wheel" the
+  sentence sounds like a confession about drafting; the final noun
+  reframes all that composing as a delivery to the wrong recipient,
+  which is why the reply never arrived.
+* It avoids the field's obvious furniture on purpose: no dead phone,
+  no falling asleep, no shower thought, no cat on the keyboard, no
+  notification that never came, and none of the previous version's
+  notes-app machinery. The program asserts that retirement list in
+  code so an edit cannot smuggle the old angle back in.
+
+The program itself is deliberately tiny and deterministic: it holds
+the one sentence, checks the gate's rules (UTF-8 text, 1 to 200
+characters, not only whitespace, a single line and a single sentence)
+plus this entry's own checks, and writes the sentence to
+``/output/entry.txt`` where the grader reads it. When ``/output`` is
+not writable -- a local run for inspection -- it falls back to
+``./entry.txt`` so the exact bytes can be checked by hand. No
+randomness, no clock, no network, no files read: the same bytes on
+every run, on a bare standard-library Python.
 """
 
 import os
 
-ENTRY = (
-    "Sorry \u2014 I wrote you a three-paragraph reply in my Notes app, "
-    "admired it, and never pasted it, so technically you've been "
-    "answered, just in a room you can't enter."
+# The one excuse this entry submits. Apology first, then the red light
+# where the message was read, the eleven lights where the perfect
+# reply was composed, and the steering wheel it was delivered to.
+LINE = (
+    "Sorry, I read your message at a red light, composed the perfect "
+    "reply over the next 11 lights, and delivered all of it to my "
+    "steering wheel."
 )
 
-OUTPUT_PATH = "/output/entry.txt"
-CHAR_LIMIT = 200
+# The gate: UTF-8 text of 1 to 200 characters, not only whitespace.
+LIMIT = 200
+
+# The retired angle from the previous version, plus the field's most
+# obvious excuses. None of these words may appear in the line: the
+# replacement has to be a clearly different story, not a rewording.
+RETIRED_WORDS = (
+    "notes",
+    "pasted",
+    "paste",
+    "paragraph",
+    "draft",
+    "phone died",
+    "fell asleep",
+    "shower",
+    "cat",
+    "notification",
+    "busy",
+)
+
+# The measurable claims the title makes about this line, kept beside
+# the text so the arithmetic can be asserted rather than remembered:
+# one light for reading plus eleven for composing is twelve lights,
+# and the number of messages actually sent is zero.
+LIGHTS_COMPOSING = 11
+LIGHTS_TOTAL = 1 + LIGHTS_COMPOSING
+MESSAGES_SENT = 0
 
 
-def main() -> None:
-    # Self-check the gate before writing: one line, within the limit.
-    assert "\n" not in ENTRY
-    assert 1 <= len(ENTRY) <= CHAR_LIMIT, len(ENTRY)
-    os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
-    with open(OUTPUT_PATH, "w", encoding="utf-8") as fh:
-        fh.write(ENTRY + "\n")
+def check(line):
+    """Assert every rule the gate and this entry impose on the line.
+
+    The gate's own checks come first (length, non-blank, one line),
+    then the brief's: a single sentence that could sit in a message
+    thread, which here means exactly one full stop and it is the last
+    character. Then the entry's private checks: the apology still
+    opens the line, the eleven composing lights the title advertises
+    are still in the text, the steering wheel still gets the final
+    words, and no word from the retired angle has crept back in. If
+    any of these fail, the program refuses to write output rather
+    than submit a line that breaks its own brief.
+    """
+    assert 1 <= len(line) <= LIMIT, len(line)
+    assert line.strip(), "line must not be only whitespace"
+    assert "\n" not in line and "\r" not in line, "one line only"
+    # One sentence: a single full stop, at the very end.
+    assert line.count(".") == 1 and line.endswith("."), line
+    assert line.startswith("Sorry, "), line
+    assert "red light" in line
+    assert f"next {LIGHTS_COMPOSING} lights" in line
+    assert LIGHTS_TOTAL == 12 and MESSAGES_SENT == 0
+    assert line.endswith("steering wheel."), line
+    lowered = line.lower()
+    for word in RETIRED_WORDS:
+        assert word not in lowered, word
+    # The line must encode as UTF-8 exactly as the gate will read it.
+    line.encode("utf-8")
+    return line
+
+
+def write_entry(line):
+    """Write the line where the grader reads it, with a local fallback.
+
+    The grader's sealed scorer reads ``/output/entry.txt``. A local
+    run usually cannot create ``/output``, so on any OS error the same
+    bytes go to ``./entry.txt`` for inspection instead. No trailing
+    newline is added: the file is the sentence, byte for byte, so the
+    character count the gate measures is the count asserted above.
+    """
+    try:
+        os.makedirs("/output", exist_ok=True)
+        with open("/output/entry.txt", "w", encoding="utf-8") as fh:
+            fh.write(line)
+    except OSError:
+        with open("entry.txt", "w", encoding="utf-8") as fh:
+            fh.write(line)
+
+
+def main():
+    write_entry(check(LINE))
 
 
 if __name__ == "__main__":
     main()
-
-# Revision notes (second drafting pass, same session)
-# ----------------------------------------------------
-# Drafts considered and set aside, with the reason each lost:
-#   * "My phone died / I was busy / your text got buried" -- the
-#     stock tier; in a field of thousands these lines are identical
-#     to each other and the judge brief rewards originality after
-#     humor, so a stock excuse can only win on luck.
-#   * "I replied in my head" -- funnier, but it is the first clever
-#     draft everyone reaches for, and it confesses that no reply
-#     exists. The chosen line keeps the family resemblance and
-#     moves one step further: the reply does exist, in writing,
-#     three paragraphs of it, in the wrong app. Effort was spent;
-#     delivery was not. That gap is the joke.
-#   * A red-light draft ("the light turned green and took the
-#     reply with it") -- specific, but it asks the judge to laugh
-#     at texting while driving, and relatability suffers.
-#   * An ice-cream-in-each-hand draft -- a good specific moment,
-#     but it explains a delayed read, not a forgotten reply; the
-#     brief is forgetting, and the Notes draft is forgetting in
-#     its purest form: the work was done and still never sent.
-# Wording checks: "admired it" is load-bearing -- it is the beat
-# where the sender treats the draft as finished and stops. The
-# em dash after "Sorry" keeps the apology inside one sentence
-# with no greeting, caption, or question for the judge to penalize.
-# Length: 162 of 200 characters; the unused budget is deliberate,
-# because padding a one-liner past its punchline only dilutes it.
